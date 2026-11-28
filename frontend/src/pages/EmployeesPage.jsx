@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
+    activateEmployee,
     createEmployee,
     deactivateEmployee,
     getEmployees,
@@ -33,6 +34,7 @@ export default function EmployeesPage({ user }) {
     })
     const [savingEmployee, setSavingEmployee] = useState(false)
     const [deactivatingEmployeeId, setDeactivatingEmployeeId] = useState(null)
+    const [activatingEmployeeId, setActivatingEmployeeId] = useState(null)
     const [employeeActionError, setEmployeeActionError] = useState('')
     const [employeeActionMessage, setEmployeeActionMessage] = useState('')
 
@@ -156,6 +158,30 @@ export default function EmployeesPage({ user }) {
             setEmployeeActionError(requestError.message)
         } finally {
             setDeactivatingEmployeeId(null)
+        }
+    }
+
+    async function handleActivateEmployee(employee) {
+        const confirmed = window.confirm(
+            `Activate ${employee.first_name} ${employee.last_name}?`,
+        )
+
+        if (!confirmed) return
+
+        setActivatingEmployeeId(employee.id)
+        setEmployeeActionError('')
+        setEmployeeActionMessage('')
+
+        try {
+            await activateEmployee(employee.id)
+            setEmployeeActionMessage(
+                `${employee.first_name} ${employee.last_name} was activated.`,
+            )
+            setReloadKey((current) => current + 1)
+        } catch (requestError) {
+            setEmployeeActionError(requestError.message)
+        } finally {
+            setActivatingEmployeeId(null)
         }
     }
 
@@ -336,6 +362,18 @@ export default function EmployeesPage({ user }) {
                                                         : 'Deactivate employee'}
                                                 </button>
                                             )}
+                                        {employee.account_status === 'deactivated' && (
+                                            <button
+                                                type="button"
+                                                className="secondary-button"
+                                                onClick={() => handleActivateEmployee(employee)}
+                                                disabled={activatingEmployeeId === employee.id}
+                                            >
+                                                {activatingEmployeeId === employee.id
+                                                    ? 'Activating…'
+                                                    : 'Activate employee'}
+                                            </button>
+                                        )}
                                     </>
                                 )}
                             </li>

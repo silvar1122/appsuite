@@ -235,6 +235,23 @@ export async function deactivateEmployee(employeeId) {
     return data.data
 }
 
+export async function activateEmployee(employeeId) {
+    const { response, data } = await postJson(
+        `/api/employees/${encodeURIComponent(employeeId)}/activate`,
+        {},
+    )
+
+    if (!response.ok) {
+        throw new Error(errorMessage(response, data, 'Could not activate the employee.'))
+    }
+
+    if (!data?.data) {
+        throw new Error('The employee response was invalid.')
+    }
+
+    return data.data
+}
+
 export async function signIn(email, password) {
     const { response, data } = await postJson('/login', { email, password })
 
