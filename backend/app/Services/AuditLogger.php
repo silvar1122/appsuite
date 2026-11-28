@@ -209,6 +209,24 @@ class AuditLogger
         );
     }
 
+    public function employeeActivated(
+        User $actor,
+        User $employee,
+        ?string $ipAddress,
+    ): void {
+        $this->write(
+            'employee.activated',
+            $actor,
+            'user',
+            $employee->id,
+            [
+                'old_status' => 'deactivated',
+                'new_status' => 'active',
+            ],
+            $ipAddress,
+        );
+    }
+
     private function write(
         string $eventType,
         User $actor,

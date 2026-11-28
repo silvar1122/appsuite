@@ -294,4 +294,46 @@ class EmployeeController extends Controller
             ],
         ]);
     }
+
+    public function activate(
+        Request $request,
+        User $employee,
+        AuditLogger $auditLogger,
+    ): JsonResponse {
+        $actor = $request->user();
+
+        if (!$actor instanceof User) {
+            abort(401);
+        }
+
+        $activatedEmployee = DB::transaction(function () use ($employee, $actor, $auditLogger, $request, ) {
+            $lockedEmployee = User::query()
+                ->lockForUpdate()
+                ->findOrFail($employee->id);
+
+            if ($lockedEmployee->account_status !== 'deactivated') {
+                throw ValidationException::withMessages([
+                    'employee' => 'This account is already active.',
+                ]);
+            }
+
+            $lockedEmployee->account_status = 'active';
+            $lockedEmployee->save();
+
+            $auditLogger->employeeActivated(
+                $actor,
+                $lockedEmployee,
+                $request->ip(),
+            );
+
+            return $lockedEmployee;
+        });
+
+        return response()->json([
+            'data' => [
+                'id' => $activatedEmployee->id,
+                'account_status' => $activatedEmployee->account_status,
+            ],
+        ]);
+    }
 }

@@ -15,7 +15,7 @@ use App\Http\Controllers\Api\EmployeeController;
 
 Route::get('/user', function (Request $request) {
     $user = $request->user();
-   
+
     return response()->json([
         'id' => $user->id,
         'first_name' => $user->first_name,
@@ -92,6 +92,11 @@ Route::middleware([
         '/employees/{employee}/deactivate',
         [EmployeeController::class, 'deactivate'],
     )->middleware('permission:employees.deactivate');
+
+    Route::post(
+        '/employees/{employee}/activate',
+        [EmployeeController::class, 'activate'],
+    )->middleware('permission:employees.activate');
 
 
 });

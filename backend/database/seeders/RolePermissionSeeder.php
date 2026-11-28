@@ -33,6 +33,7 @@ class RolePermissionSeeder extends Seeder
                 'departments.manage' => 'Manage departments.',
                 'locations.manage' => 'Manage locations.',
                 'audit_logs.view' => 'View audit event logs.',
+                'employees.activate' => 'Activate employee accounts.',
             ];
 
             $permissions = collect();
