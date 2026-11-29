@@ -199,7 +199,11 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
                     <a className="text-link" href="/employees">
                         Manage employees
                     </a>
+
                 )}
+                <a className="text-link" href="/tickets">
+                    View tickets
+                </a>
 
                 {canCreateAssets && (
                     <button

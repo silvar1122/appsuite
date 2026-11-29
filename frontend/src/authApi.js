@@ -184,6 +184,53 @@ export async function returnAsset(assignmentId, returnReason) {
     return data.data
 }
 
+export async function getTickets(page = 1) {
+    const result = await getJson(
+        `/api/tickets?page=${encodeURIComponent(page)}`,
+        'Could not load tickets.',
+    )
+
+    if (!Array.isArray(result?.data) || !result?.meta) {
+        throw new Error('The ticket list response was invalid.')
+    }
+
+    return result
+}
+
+export async function createTicket(assetId, description) {
+    const { response, data } = await postJson(
+        `/api/assets/${encodeURIComponent(assetId)}/tickets`,
+        { description },
+    )
+
+    if (!response.ok) {
+        throw new Error(errorMessage(response, data, 'Could not create the ticket.'))
+    }
+
+    if (!data?.data) {
+        throw new Error('The ticket response was invalid.')
+    }
+
+    return data.data
+}
+
+export async function closeTicket(ticketId) {
+    const { response, data } = await patchJson(
+        `/api/tickets/${encodeURIComponent(ticketId)}/close`,
+        {},
+    )
+
+    if (!response.ok) {
+        throw new Error(errorMessage(response, data, 'Could not close the ticket.'))
+    }
+
+    if (!data?.data) {
+        throw new Error('The ticket response was invalid.')
+    }
+
+    return data.data
+}
+
 export async function createEmployee(employee) {
     const { response, data } = await postJson('/api/employees', employee)
 

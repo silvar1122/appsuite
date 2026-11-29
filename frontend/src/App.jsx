@@ -9,11 +9,13 @@ import AccountPage from './pages/AccountPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import AssetsPage from './pages/AssetsPage'
 import EmployeesPage from './pages/EmployeesPage'
+import TicketsPage from './pages/TicketsPage'
 
 function App() {
   const isSetPasswordPage = window.location.pathname === '/set-password'
   const isForgotPasswordPage = window.location.pathname === '/request-password-reset'
   const isEmployeesPage = window.location.pathname === '/employees'
+  const isTicketsPage = window.location.pathname === '/tickets'
 
 
   const [user, setUser] = useState(null)
@@ -156,6 +158,9 @@ function App() {
   } else if (isEmployeesPage) {
     page = <EmployeesPage user={user} />
 
+  }
+  else if (isTicketsPage) {
+    page = <TicketsPage user={user} />
   }
   else {
     page = (
