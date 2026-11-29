@@ -110,9 +110,14 @@ export async function getCurrentUser() {
     return data
 }
 
-export async function getAssets(page = 1) {
+export async function getAssets(page = 1, { search = '', status = '' } = {}) {
+    const params = new URLSearchParams({ page: String(page) })
+
+    if (search) params.set('search', search)
+    if (status) params.set('status', status)
+
     const result = await getJson(
-        `/api/assets?page=${encodeURIComponent(page)}`,
+        `/api/assets?${params.toString()}`,
         'Could not load assets.',
     )
 
@@ -218,6 +223,19 @@ export async function getTickets(page = 1) {
 
     if (!Array.isArray(result?.data) || !result?.meta) {
         throw new Error('The ticket list response was invalid.')
+    }
+
+    return result
+}
+
+export async function getTicketsForAsset(assetId, page = 1) {
+    const result = await getJson(
+        `/api/tickets?asset_id=${encodeURIComponent(assetId)}&page=${encodeURIComponent(page)}`,
+        'Could not load tickets for this asset.',
+    )
+
+    if (!Array.isArray(result?.data) || !result?.meta) {
+        throw new Error('The asset ticket response was invalid.')
     }
 
     return result

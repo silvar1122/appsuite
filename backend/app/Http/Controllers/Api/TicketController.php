@@ -203,6 +203,10 @@ class TicketController extends Controller
             abort(403);
         }
 
+        $filters = $request->validate([
+            'asset_id' => ['sometimes', 'integer', 'exists:assets,id'],
+        ]);
+
         $tickets = Ticket::query()
             ->with([
                 'asset:id,asset_tag,type',
@@ -213,6 +217,9 @@ class TicketController extends Controller
 
         if (!$canViewAll) {
             $tickets->where('reporter_user_id', $user->id);
+        }
+        if (isset($filters['asset_id'])) {
+            $tickets->where('asset_id', $filters['asset_id']);
         }
 
         $paginator = $tickets

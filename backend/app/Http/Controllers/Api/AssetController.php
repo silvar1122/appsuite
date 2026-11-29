@@ -30,6 +30,11 @@ class AssetController extends Controller
             abort(403);
         }
 
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'string', 'in:active,retired'],
+        ]);
+
         $assets = Asset::query()
             ->with('currentAssignment.user:id,first_name,last_name');
 
@@ -38,6 +43,22 @@ class AssetController extends Controller
                 'currentAssignment',
                 fn($query) => $query->where('user_id', $user->id),
             );
+        }
+
+        if (!empty($filters['search'])) {
+            $search = trim($filters['search']);
+
+            $assets->where(function ($query) use ($search) {
+                $query->where('asset_tag', 'like', "%{$search}%")
+                    ->orWhere('type', 'like', "%{$search}%")
+                    ->orWhere('manufacturer', 'like', "%{$search}%")
+                    ->orWhere('model', 'like', "%{$search}%")
+                    ->orWhere('serial_number', 'like', "%{$search}%");
+            });
+        }
+
+        if (!empty($filters['status'])) {
+            $assets->where('status', $filters['status']);
         }
 
         $paginator = $assets

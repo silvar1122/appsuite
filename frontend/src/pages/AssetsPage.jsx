@@ -40,6 +40,10 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
     const [creatingTicket, setCreatingTicket] = useState(false)
     const [ticketError, setTicketError] = useState('')
     const [ticketMessage, setTicketMessage] = useState('')
+    const [searchInput, setSearchInput] = useState('')
+    const [statusInput, setStatusInput] = useState('')
+    const [search, setSearch] = useState('')
+    const [statusFilter, setStatusFilter] = useState('')
 
     const canCreateAssets = user.roles?.includes('asset_manager') ?? false
 
@@ -50,7 +54,7 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
         setLoading(true)
         setLoadError('')
 
-        getAssets(page)
+        getAssets(page, { search, status: statusFilter })
             .then((result) => {
                 if (!active) return
                 setAssets(result.data)
@@ -66,7 +70,7 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
         return () => {
             active = false
         }
-    }, [page, reloadKey])
+    }, [page, reloadKey, search, statusFilter])
 
     useEffect(() => {
         if (!canCreateAssets) return
@@ -94,6 +98,14 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
             active = false
         }
     }, [canCreateAssets])
+
+
+    function applyAssetFilters(event) {
+        event.preventDefault()
+        setPage(1)
+        setSearch(searchInput.trim())
+        setStatusFilter(statusInput)
+    }
 
     function handleFieldChange(event) {
         const { name, value } = event.target
@@ -327,6 +339,33 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
 
                 {createdMessage && <p className="notice" role="status">{createdMessage}</p>}
                 {returnedMessage && <p className="notice" role="status">{returnedMessage}</p>}
+
+                <form onSubmit={applyAssetFilters}>
+                    <label className="field">
+                        <span>Search assets</span>
+                        <input
+                            type="search"
+                            maxLength={100}
+                            value={searchInput}
+                            onChange={(event) => setSearchInput(event.target.value)}
+                            placeholder="Tag, type, manufacturer, model, or serial number"
+                        />
+                    </label>
+
+                    <label className="field">
+                        <span>Status</span>
+                        <select
+                            value={statusInput}
+                            onChange={(event) => setStatusInput(event.target.value)}
+                        >
+                            <option value="">All statuses</option>
+                            <option value="active">Active</option>
+                            <option value="retired">Retired</option>
+                        </select>
+                    </label>
+
+                    <button type="submit">Apply filters</button>
+                </form>
 
                 {loading ? (
                     <p role="status">Loading assets…</p>

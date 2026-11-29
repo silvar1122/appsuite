@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react'
-import { getAsset, getAssetAssignmentHistory } from '../authApi'
+import {
+    getAsset,
+    getAssetAssignmentHistory,
+    getTicketsForAsset,
+} from '../authApi'
 import '../App.css'
 
 export default function AssetDetailPage({ assetId, user }) {
     const [asset, setAsset] = useState(null)
     const [history, setHistory] = useState([])
+    const [tickets, setTickets] = useState([])
+    const [ticketsError, setTicketsError] = useState('')
     const [historyMeta, setHistoryMeta] = useState(null)
     const [page, setPage] = useState(1)
     const [loading, setLoading] = useState(true)
@@ -34,6 +40,14 @@ export default function AssetDetailPage({ assetId, user }) {
                 if (active) setError(requestError.message)
             } finally {
                 if (active) setLoading(false)
+            }
+
+            try {
+                const ticketResult = await getTicketsForAsset(assetId)
+                if (!active) return
+                setTickets(ticketResult.data)
+            } catch (requestError) {
+                if (active) setTicketsError(requestError.message)
             }
         }
 
@@ -66,6 +80,45 @@ export default function AssetDetailPage({ assetId, user }) {
                             ? `${asset.current_assignment.employee.first_name} ${asset.current_assignment.employee.last_name}`
                             : 'Unassigned'}
                     </p>
+
+                    <h2>Tickets for this asset</h2>
+
+                    {ticketsError ? (
+                        <p className="notice error" role="alert">{ticketsError}</p>
+                    ) : tickets.length === 0 ? (
+                        <p className="hint">No tickets for this asset.</p>
+                    ) : (
+                        <ul className="asset-list">
+                            {tickets.map((ticket) => (
+                                <li className="asset-item" key={ticket.id}>
+                                    <h3>Ticket #{ticket.id} — {ticket.status.replace('_', ' ')}</h3>
+                                    <p>
+                                        Reported by: {ticket.reporter.first_name} {ticket.reporter.last_name}
+                                    </p>
+                                    <p>{ticket.description}</p>
+                                    <p>Created: {new Date(ticket.created_at).toLocaleString()}</p>
+
+                                    {ticket.started_by && (
+                                        <p>
+                                            Moved to in progress by: {ticket.started_by.first_name} {ticket.started_by.last_name}
+                                            {ticket.started_at && ` on ${new Date(ticket.started_at).toLocaleString()}`}
+                                        </p>
+                                    )}
+
+                                    {ticket.closed_by && (
+                                        <p>
+                                            Closed by: {ticket.closed_by.first_name} {ticket.closed_by.last_name}
+                                            {ticket.closed_at && ` on ${new Date(ticket.closed_at).toLocaleString()}`}
+                                        </p>
+                                    )}
+
+                                    {ticket.resolution_remark && (
+                                        <p>Resolution: {ticket.resolution_remark}</p>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
 
                     {canViewHistory && (
                         <>
