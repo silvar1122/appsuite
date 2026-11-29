@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { assignAsset, createAsset, getAssets, getEmployees, returnAsset } from '../authApi'
+import { assignAsset, createAsset, getAssets, getEmployees, returnAsset, createTicket } from '../authApi'
 import '../App.css'
 
 const emptyForm = {
@@ -35,6 +35,11 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
     const [returning, setReturning] = useState(false)
     const [returnError, setReturnError] = useState('')
     const [returnedMessage, setReturnedMessage] = useState('')
+    const [reportingAssetId, setReportingAssetId] = useState(null)
+    const [ticketDescription, setTicketDescription] = useState('')
+    const [creatingTicket, setCreatingTicket] = useState(false)
+    const [ticketError, setTicketError] = useState('')
+    const [ticketMessage, setTicketMessage] = useState('')
 
     const canCreateAssets = user.roles?.includes('asset_manager') ?? false
 
@@ -185,6 +190,27 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
         }
     }
 
+    async function handleCreateTicket(event, asset) {
+        event.preventDefault()
+
+        if (!ticketDescription.trim()) return
+
+        setCreatingTicket(true)
+        setTicketError('')
+        setTicketMessage('')
+
+        try {
+            await createTicket(asset.id, ticketDescription.trim())
+            setTicketMessage(`Issue ticket created for ${asset.asset_tag}.`)
+            setReportingAssetId(null)
+            setTicketDescription('')
+        } catch (requestError) {
+            setTicketError(requestError.message)
+        } finally {
+            setCreatingTicket(false)
+        }
+    }
+
     return (
         <div className="asset-page">
             <section className="form-card">
@@ -194,6 +220,8 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
                 </p>
 
                 {error && <p className="notice error" role="alert">{error}</p>}
+                {ticketMessage && <p className="notice" role="status">{ticketMessage}</p>}
+                {ticketError && <p className="notice error" role="alert">{ticketError}</p>}
 
                 {canCreateAssets && (
                     <a className="text-link" href="/employees">
@@ -323,6 +351,52 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
                                             ? `${asset.current_assignment.employee.first_name} ${asset.current_assignment.employee.last_name}`
                                             : 'Unassigned'}
                                     </p>
+                                    {asset.status === 'active' &&
+                                        asset.current_assignment &&
+                                        Number(asset.current_assignment.employee.id) === Number(user.id) && (
+                                            reportingAssetId === asset.id ? (
+                                                <form onSubmit={(event) => handleCreateTicket(event, asset)}>
+                                                    <label className="field">
+                                                        <span>Describe the issue</span>
+                                                        <textarea
+                                                            value={ticketDescription}
+                                                            onChange={(event) => setTicketDescription(event.target.value)}
+                                                            maxLength={2000}
+                                                            required
+                                                        />
+                                                    </label>
+
+                                                    <button type="submit" disabled={creatingTicket || !ticketDescription.trim()}>
+                                                        {creatingTicket ? 'Sending…' : 'Submit issue report'}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="secondary-button"
+                                                        onClick={() => {
+                                                            setReportingAssetId(null)
+                                                            setTicketDescription('')
+                                                            setTicketError('')
+                                                        }}
+                                                        disabled={creatingTicket}
+                                                    >
+                                                        Cancel
+                                                    </button>
+                                                </form>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    className="secondary-button"
+                                                    onClick={() => {
+                                                        setReportingAssetId(asset.id)
+                                                        setTicketDescription('')
+                                                        setTicketError('')
+                                                        setTicketMessage('')
+                                                    }}
+                                                >
+                                                    Report issue
+                                                </button>
+                                            )
+                                        )}
                                     {canCreateAssets && asset.status === 'active' && !asset.current_assignment && (
                                         <>
                                             {assigningAssetId === asset.id ? (

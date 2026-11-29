@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getCurrentUser, signIn, signOut, requestPasswordReset, submitTwoFactorCode, submitTwoFactorRecoveryCode } from './authApi'
+import { getCurrentUser, signIn, signOut, requestPasswordReset, submitTwoFactorCode, submitTwoFactorRecoveryCode, createTicket } from './authApi'
 import './App.css'
 import SetPasswordPage from './pages/SetPasswordPage'
 import LoginPage from './pages/LoginPage'
