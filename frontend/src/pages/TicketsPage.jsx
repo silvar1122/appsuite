@@ -15,6 +15,10 @@ export default function TicketsPage({ user }) {
     const [closingTicketId, setClosingTicketId] = useState(null)
     const [closeFormTicketId, setCloseFormTicketId] = useState(null)
     const [resolutionRemark, setResolutionRemark] = useState('')
+    const [searchInput, setSearchInput] = useState('')
+    const [statusInput, setStatusInput] = useState('')
+    const [search, setSearch] = useState('')
+    const [statusFilter, setStatusFilter] = useState('')
 
     const canManageTickets = user.roles?.includes('asset_manager') ?? false
 
@@ -24,7 +28,7 @@ export default function TicketsPage({ user }) {
         setLoading(true)
         setLoadError('')
 
-        getTickets(page)
+        getTickets(page, { search, status: statusFilter })
             .then((result) => {
                 if (!active) return
                 setTickets(result.data)
@@ -40,7 +44,14 @@ export default function TicketsPage({ user }) {
         return () => {
             active = false
         }
-    }, [page, reloadKey])
+    }, [page, reloadKey, search, statusFilter])
+
+    function applyTicketFilters(event) {
+        event.preventDefault()
+        setPage(1)
+        setSearch(searchInput.trim())
+        setStatusFilter(statusInput)
+    }
 
     async function handleStartTicket(ticket) {
         setStartingTicketId(ticket.id)
@@ -95,6 +106,33 @@ export default function TicketsPage({ user }) {
             {actionMessage && <p className="notice" role="status">{actionMessage}</p>}
             {actionError && <p className="notice error" role="alert">{actionError}</p>}
 
+            <form onSubmit={applyTicketFilters}>
+                <label className="field">
+                    <span>Search tickets</span>
+                    <input
+                        type="search"
+                        maxLength={100}
+                        value={searchInput}
+                        onChange={(event) => setSearchInput(event.target.value)}
+                        placeholder="Asset tag or issue description"
+                    />
+                </label>
+
+                <label className="field">
+                    <span>Status</span>
+                    <select
+                        value={statusInput}
+                        onChange={(event) => setStatusInput(event.target.value)}
+                    >
+                        <option value="">All statuses</option>
+                        <option value="open">Open</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="closed">Closed</option>
+                    </select>
+                </label>
+
+                <button type="submit">Apply filters</button>
+            </form>
             {loading ? (
                 <p role="status">Loading tickets…</p>
             ) : loadError ? (

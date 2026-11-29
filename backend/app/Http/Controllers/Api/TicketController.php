@@ -203,8 +203,11 @@ class TicketController extends Controller
             abort(403);
         }
 
+
         $filters = $request->validate([
             'asset_id' => ['sometimes', 'integer', 'exists:assets,id'],
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'string', 'in:open,in_progress,closed'],
         ]);
 
         $tickets = Ticket::query()
@@ -220,6 +223,23 @@ class TicketController extends Controller
         }
         if (isset($filters['asset_id'])) {
             $tickets->where('asset_id', $filters['asset_id']);
+        }
+
+        if (!empty($filters['status'])) {
+            $tickets->where('status', $filters['status']);
+        }
+
+        if (!empty($filters['search'])) {
+            $search = trim($filters['search']);
+
+            $tickets->where(function ($query) use ($search) {
+                $query->where('description', 'like', "%{$search}%")
+                    ->orWhereHas(
+                        'asset',
+                        fn($assetQuery) =>
+                            $assetQuery->where('asset_tag', 'like', "%{$search}%")
+                    );
+            });
         }
 
         $paginator = $tickets

@@ -215,9 +215,14 @@ export async function returnAsset(assignmentId, returnReason) {
     return data.data
 }
 
-export async function getTickets(page = 1) {
+export async function getTickets(page = 1, { search = '', status = '' } = {}) {
+    const params = new URLSearchParams({ page: String(page) })
+
+    if (search) params.set('search', search)
+    if (status) params.set('status', status)
+
     const result = await getJson(
-        `/api/tickets?page=${encodeURIComponent(page)}`,
+        `/api/tickets?${params.toString()}`,
         'Could not load tickets.',
     )
 
