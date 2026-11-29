@@ -340,6 +340,9 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
                             {assets.map((asset) => (
                                 <li className="asset-item" key={asset.id}>
                                     <h3>{asset.asset_tag}</h3>
+                                    <a className="text-link" href={`/assets/${asset.id}`}>
+                                        View details
+                                    </a>
                                     <p>{asset.type}</p>
                                     <p>
                                         {[asset.manufacturer, asset.model].filter(Boolean).join(' ') || 'No make or model listed'}

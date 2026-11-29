@@ -137,6 +137,32 @@ export async function createAsset(asset) {
     return data.data
 }
 
+export async function getAsset(assetId) {
+    const result = await getJson(
+        `/api/assets/${encodeURIComponent(assetId)}`,
+        'Could not load the asset.',
+    )
+
+    if (!result?.data) {
+        throw new Error('The asset response was invalid.')
+    }
+
+    return result.data
+}
+
+export async function getAssetAssignmentHistory(assetId, page = 1) {
+    const result = await getJson(
+        `/api/assets/${encodeURIComponent(assetId)}/assignments?page=${encodeURIComponent(page)}`,
+        'Could not load the asset assignment history.',
+    )
+
+    if (!Array.isArray(result?.data) || !result?.meta) {
+        throw new Error('The assignment history response was invalid.')
+    }
+
+    return result
+}
+
 export async function getEmployees(page = 1) {
     const result = await getJson(
         `/api/employees?page=${encodeURIComponent(page)}`,

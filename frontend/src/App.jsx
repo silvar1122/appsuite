@@ -10,12 +10,15 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import AssetsPage from './pages/AssetsPage'
 import EmployeesPage from './pages/EmployeesPage'
 import TicketsPage from './pages/TicketsPage'
+import AssetDetailPage from './pages/AssetDetailPage'
 
 function App() {
   const isSetPasswordPage = window.location.pathname === '/set-password'
   const isForgotPasswordPage = window.location.pathname === '/request-password-reset'
   const isEmployeesPage = window.location.pathname === '/employees'
   const isTicketsPage = window.location.pathname === '/tickets'
+  const assetDetailMatch = window.location.pathname.match(/^\/assets\/(\d+)$/)
+  const assetDetailId = assetDetailMatch?.[1]
 
 
   const [user, setUser] = useState(null)
@@ -155,6 +158,8 @@ function App() {
   } else if (user.requires_mfa && !user.mfa_confirmed) {
     page = <MfaSetupPage onComplete={setUser} />
 
+  } else if (assetDetailId) {
+    page = <AssetDetailPage assetId={assetDetailId} user={user} />
   } else if (isEmployeesPage) {
     page = <EmployeesPage user={user} />
 
