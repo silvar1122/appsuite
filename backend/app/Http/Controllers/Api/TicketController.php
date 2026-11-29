@@ -51,9 +51,9 @@ class TicketController extends Controller
                 abort(404);
             }
 
-            if ($lockedAsset->tickets()->where('status', 'open')->exists()) {
+            if ($lockedAsset->tickets()->whereIn('status', ['open', 'in_progress'])->exists()) {
                 throw ValidationException::withMessages([
-                    'asset' => 'There is already an open ticket for this asset.',
+                    'asset' => 'There is already an unresolved ticket for this asset.',
                 ]);
             }
 
@@ -81,6 +81,55 @@ class TicketController extends Controller
         ], 201);
     }
 
+    public function start(
+        Request $request,
+        Ticket $ticket,
+        AuditLogger $auditLogger,
+    ): JsonResponse {
+        $actor = $request->user();
+
+        if (!$actor instanceof User) {
+            abort(401);
+        }
+
+        $progressedTicket = DB::transaction(function () use ($ticket, $actor, $auditLogger, $request, ) {
+            // Keep the same lock order as ticket creation and closure.
+            Asset::query()
+                ->lockForUpdate()
+                ->findOrFail($ticket->asset_id);
+
+            $lockedTicket = Ticket::query()
+                ->lockForUpdate()
+                ->findOrFail($ticket->id);
+
+            if ($lockedTicket->status !== 'open') {
+                throw ValidationException::withMessages([
+                    'ticket' => 'Only open tickets can be moved to in progress.',
+                ]);
+            }
+
+            $lockedTicket->status = 'in_progress';
+            $lockedTicket->started_at = now();
+            $lockedTicket->started_by_user_id = $actor->id;
+            $lockedTicket->save();
+
+            $auditLogger->ticketProgressed(
+                $actor,
+                $lockedTicket,
+                $request->ip(),
+            );
+
+            return $lockedTicket;
+        });
+
+        return response()->json([
+            'data' => [
+                'id' => $progressedTicket->id,
+                'status' => $progressedTicket->status,
+                'started_at' => $progressedTicket->started_at->toISOString(),
+            ],
+        ]);
+    }
 
     public function close(
         Request $request,
@@ -93,9 +142,12 @@ class TicketController extends Controller
             abort(401);
         }
 
-        $closedTicket = DB::transaction(function () use ($ticket, $actor, $auditLogger, $request, ) {
-            // Lock the asset first, matching the ticket creation lock order.
-            $lockedAsset = Asset::query()
+        $validated = $request->validate([
+            'resolution_remark' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $closedTicket = DB::transaction(function () use ($ticket, $actor, $auditLogger, $request, $validated, ) {
+            Asset::query()
                 ->lockForUpdate()
                 ->findOrFail($ticket->asset_id);
 
@@ -103,14 +155,16 @@ class TicketController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($ticket->id);
 
-            if ($lockedTicket->status !== 'open') {
+            if ($lockedTicket->status !== 'in_progress') {
                 throw ValidationException::withMessages([
-                    'ticket' => 'This ticket is already closed.',
+                    'ticket' => 'Only in-progress tickets can be closed.',
                 ]);
             }
 
             $lockedTicket->status = 'closed';
             $lockedTicket->closed_at = now();
+            $lockedTicket->closed_by_user_id = $actor->id;
+            $lockedTicket->resolution_remark = trim($validated['resolution_remark']);
             $lockedTicket->save();
 
             $auditLogger->ticketClosed(
@@ -129,10 +183,11 @@ class TicketController extends Controller
                 'description' => $closedTicket->description,
                 'status' => $closedTicket->status,
                 'closed_at' => $closedTicket->closed_at->toISOString(),
+                'closed_by_user_id' => $closedTicket->closed_by_user_id,
+                'resolution_remark' => $closedTicket->resolution_remark,
             ],
         ]);
     }
-
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -152,6 +207,8 @@ class TicketController extends Controller
             ->with([
                 'asset:id,asset_tag,type',
                 'reporter:id,first_name,last_name',
+                'startedBy:id,first_name,last_name',
+                'closedBy:id,first_name,last_name',
             ]);
 
         if (!$canViewAll) {
@@ -180,7 +237,19 @@ class TicketController extends Controller
                     'description' => $ticket->description,
                     'status' => $ticket->status,
                     'created_at' => $ticket->created_at->toISOString(),
+                    'started_at' => $ticket->started_at?->toISOString(),
+                    'started_by' => $ticket->startedBy ? [
+                        'id' => $ticket->startedBy->id,
+                        'first_name' => $ticket->startedBy->first_name,
+                        'last_name' => $ticket->startedBy->last_name,
+                    ] : null,
                     'closed_at' => $ticket->closed_at?->toISOString(),
+                    'closed_by' => $ticket->closedBy ? [
+                        'id' => $ticket->closedBy->id,
+                        'first_name' => $ticket->closedBy->first_name,
+                        'last_name' => $ticket->closedBy->last_name,
+                    ] : null,
+                    'resolution_remark' => $ticket->resolution_remark,
                 ])
                 ->values(),
             'meta' => [

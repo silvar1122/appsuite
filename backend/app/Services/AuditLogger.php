@@ -134,6 +134,27 @@ class AuditLogger
         );
     }
 
+    public function ticketProgressed(
+        User $actor,
+        Ticket $ticket,
+        ?string $ipAddress,
+    ): void {
+        $this->write(
+            'ticket.progressed',
+            $actor,
+            'ticket',
+            $ticket->id,
+            [
+                'asset_id' => $ticket->asset_id,
+                'assignment_id' => $ticket->assignment_id,
+                'reporter_user_id' => $ticket->reporter_user_id,
+                'old_status' => 'open',
+                'new_status' => 'in_progress',
+            ],
+            $ipAddress,
+        );
+    }
+
     public function ticketClosed(
         User $actor,
         Ticket $ticket,
@@ -148,8 +169,9 @@ class AuditLogger
                 'asset_id' => $ticket->asset_id,
                 'assignment_id' => $ticket->assignment_id,
                 'reporter_user_id' => $ticket->reporter_user_id,
-                'old_status' => 'open',
+                'old_status' => 'in_progress',
                 'new_status' => 'closed',
+                'resolution_remark' => $ticket->resolution_remark,
             ],
             $ipAddress,
         );

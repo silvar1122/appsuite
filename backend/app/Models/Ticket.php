@@ -13,6 +13,7 @@ class Ticket extends Model
     protected function casts(): array
     {
         return [
+            'started_at' => 'datetime',
             'closed_at' => 'datetime',
         ];
     }
@@ -30,5 +31,15 @@ class Ticket extends Model
     public function reporter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reporter_user_id');
+    }
+
+    public function startedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'started_by_user_id');
+    }
+
+    public function closedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'closed_by_user_id');
     }
 }

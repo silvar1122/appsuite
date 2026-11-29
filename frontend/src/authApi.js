@@ -214,14 +214,31 @@ export async function createTicket(assetId, description) {
     return data.data
 }
 
-export async function closeTicket(ticketId) {
+export async function closeTicket(ticketId, resolutionRemark) {
     const { response, data } = await patchJson(
         `/api/tickets/${encodeURIComponent(ticketId)}/close`,
-        {},
+        { resolution_remark: resolutionRemark },
     )
 
     if (!response.ok) {
         throw new Error(errorMessage(response, data, 'Could not close the ticket.'))
+    }
+
+    if (!data?.data) {
+        throw new Error('The ticket response was invalid.')
+    }
+
+    return data.data
+}
+
+export async function startTicket(ticketId) {
+    const { response, data } = await patchJson(
+        `/api/tickets/${encodeURIComponent(ticketId)}/start`,
+        {},
+    )
+
+    if (!response.ok) {
+        throw new Error(errorMessage(response, data, 'Could not start the ticket.'))
     }
 
     if (!data?.data) {

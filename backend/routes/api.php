@@ -78,6 +78,9 @@ Route::middleware([
 
     Route::get('/tickets', [TicketController::class, 'index']);
 
+    Route::patch('/tickets/{ticket}/start', [TicketController::class, 'start'])
+        ->middleware('permission:tickets.progress');
+
     //employee
     Route::post('/employees', [EmployeeController::class, 'store'])
         ->middleware('permission:employees.create');
