@@ -104,9 +104,9 @@ Route::middleware([
     )->middleware('permission:employees.activate');
 
     Route::put(
-    '/employees/{employee}/roles',
-    [EmployeeController::class, 'updateRoles'],
-)->middleware('permission:roles.manage');
+        '/employees/{employee}/roles',
+        [EmployeeController::class, 'updateRoles'],
+    )->middleware('permission:roles.manage');
 
     // Audit log
 
@@ -122,8 +122,11 @@ Route::middleware([
 
     Route::put('/roles/{role}', [RoleController::class, 'update'])
         ->middleware('permission:roles.manage');
-    
-        
+
+    Route::delete('/roles/{role}', [RoleController::class, 'destroy'])
+        ->middleware('permission:roles.manage');
+
+
 
 });
 

@@ -15,6 +15,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use App\Models\Asset;
 use App\Models\AssetAssignment;
+use App\Models\AuditLog;
 use Throwable;
 
 class EmployeeController extends Controller
@@ -333,6 +334,81 @@ class EmployeeController extends Controller
             'data' => [
                 'id' => $activatedEmployee->id,
                 'account_status' => $activatedEmployee->account_status,
+            ],
+        ]);
+    }
+
+    public function updateRoles(Request $request, User $employee): JsonResponse
+    {
+        $actor = $request->user();
+
+        if (!$actor instanceof User) {
+            abort(401);
+        }
+
+        if ($employee->roles()->where('slug', 'asset_manager')->exists()) {
+            abort(403, 'The built-in Asset Manager role assignment cannot be changed here.');
+        }
+
+        $validated = $request->validate([
+            'role_ids' => ['required', 'array'],
+            'role_ids.*' => ['integer', 'distinct', 'exists:roles,id'],
+        ]);
+
+        $roles = Role::query()
+            ->whereIn('id', $validated['role_ids'])
+            ->get();
+
+        if ($roles->contains('slug', 'asset_manager')) {
+            throw ValidationException::withMessages([
+                'role_ids' => 'The built-in Asset Manager role cannot be assigned here.',
+            ]);
+        }
+
+        $updatedRoles = DB::transaction(function () use ($employee, $validated, $actor, $request): array {
+            $lockedEmployee = User::query()
+                ->lockForUpdate()
+                ->findOrFail($employee->id);
+
+            if ($lockedEmployee->roles()->where('slug', 'asset_manager')->exists()) {
+                abort(403, 'The built-in Asset Manager role assignment cannot be changed here.');
+            }
+
+            $previousRoleSlugs = $lockedEmployee->roles()
+                ->orderBy('slug')
+                ->pluck('slug')
+                ->all();
+
+            $lockedEmployee->roles()->sync($validated['role_ids']);
+
+            $newRoleSlugs = $lockedEmployee->roles()
+                ->orderBy('slug')
+                ->pluck('slug')
+                ->all();
+
+            $log = new AuditLog();
+            $log->actor_user_id = $actor->id;
+            $log->event_type = 'employee.roles_updated';
+            $log->subject_type = 'user';
+            $log->subject_id = $lockedEmployee->id;
+            $log->metadata = [
+                'previous_role_slugs' => $previousRoleSlugs,
+                'new_role_slugs' => $newRoleSlugs,
+            ];
+            $log->ip_address = $request->ip();
+            $log->created_at = now();
+            $log->save();
+
+            return $lockedEmployee->roles()
+                ->orderBy('name')
+                ->get(['roles.id', 'roles.name', 'roles.slug'])
+                ->toArray();
+        });
+
+        return response()->json([
+            'data' => [
+                'employee_id' => $employee->id,
+                'roles' => $updatedRoles,
             ],
         ]);
     }

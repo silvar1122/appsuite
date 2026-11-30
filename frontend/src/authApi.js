@@ -118,6 +118,32 @@ async function putJson(path, payload) {
     return { response, data }
 }
 
+async function deleteJson(path) {
+    const csrfResponse = await fetch('/sanctum/csrf-cookie', {
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+    })
+
+    const csrfToken = getCookie('XSRF-TOKEN')
+
+    if (!csrfResponse.ok || !csrfToken) {
+        throw new Error('Could not start a secure session. Please try again.')
+    }
+
+    const response = await fetch(path, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: {
+            Accept: 'application/json',
+            'X-XSRF-TOKEN': csrfToken,
+        },
+    })
+
+    const data = await response.json().catch(() => null)
+
+    return { response, data }
+}
+
 export async function getCurrentUser() {
     const response = await fetch('/api/user', {
         credentials: 'include',
@@ -437,6 +463,18 @@ export async function updateRole(roleId, role) {
     }
 
     return data.data
+}
+
+export async function deleteRole(roleId) {
+    const { response, data } = await deleteJson(
+        `/api/roles/${encodeURIComponent(roleId)}`,
+    )
+
+    if (!response.ok) {
+        throw new Error(errorMessage(response, data, 'Could not delete the role.'))
+    }
+
+    return data
 }
 
 export async function updateEmployeeRoles(employeeId, roleIds) {

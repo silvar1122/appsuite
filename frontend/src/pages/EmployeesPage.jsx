@@ -39,6 +39,10 @@ export default function EmployeesPage({ user }) {
     const [employeeActionError, setEmployeeActionError] = useState('')
     const [employeeActionMessage, setEmployeeActionMessage] = useState('')
 
+    const [availableRoles, setAvailableRoles] = useState([])
+    const [rolesLoading, setRolesLoading] = useState(false)
+    const [rolesError, setRolesError] = useState('')
+
     const canCreateEmployees = user.roles?.includes('asset_manager') ?? false
 
     useEffect(() => {
@@ -64,6 +68,33 @@ export default function EmployeesPage({ user }) {
             active = false
         }
     }, [page, reloadKey])
+
+    useEffect(() => {
+        if (!canCreateEmployees) return
+
+        let active = true
+        setRolesLoading(true)
+        setRolesError('')
+
+        getRoles()
+            .then((result) => {
+                if (active) {
+                    setAvailableRoles(
+                        result.roles.filter((role) => role.slug !== 'asset_manager'),
+                    )
+                }
+            })
+            .catch((requestError) => {
+                if (active) setRolesError(requestError.message)
+            })
+            .finally(() => {
+                if (active) setRolesLoading(false)
+            })
+
+        return () => {
+            active = false
+        }
+    }, [canCreateEmployees])
 
     function handleFieldChange(event) {
         const { name, value } = event.target
@@ -107,6 +138,11 @@ export default function EmployeesPage({ user }) {
             first_name: employee.first_name,
             last_name: employee.last_name,
             email: employee.email,
+            role_ids: employee.roles?.some((role) => role.slug === 'asset_manager')
+                ? null
+                : (employee.roles ?? [])
+                    .filter((role) => role.slug !== 'asset_manager')
+                    .map((role) => role.id),
         })
         setEmployeeActionError('')
         setEmployeeActionMessage('')
@@ -128,7 +164,11 @@ export default function EmployeesPage({ user }) {
                 email: editForm.email.trim(),
             })
 
-            setEmployeeActionMessage('Employee details updated.')
+            if (Array.isArray(editForm.role_ids)) {
+                await updateEmployeeRoles(editingEmployeeId, editForm.role_ids)
+            }
+
+            setEmployeeActionMessage('Employee details and roles updated.')
             setEditingEmployeeId(null)
             setReloadKey((current) => current + 1)
         } catch (requestError) {
@@ -253,6 +293,8 @@ export default function EmployeesPage({ user }) {
                         />
                     </label>
 
+                
+
                     {createError && (
                         <p className="notice error" role="alert">{createError}</p>
                     )}
@@ -327,6 +369,33 @@ export default function EmployeesPage({ user }) {
                                                 required
                                             />
                                         </label>
+
+                                            {Array.isArray(editForm.role_ids) && (
+                        <>
+                            <h3>Roles</h3>
+
+                            {rolesLoading && <p role="status">Loading roles…</p>}
+                            {rolesError && <p className="notice error" role="alert">{rolesError}</p>}
+
+                            {!rolesLoading && availableRoles.map((role) => (
+                                <label className="checkbox-field" key={role.id}>
+                                    <input
+                                        type="checkbox"
+                                        checked={editForm.role_ids.includes(role.id)}
+                                        onChange={() =>
+                                            setEditForm((current) => ({
+                                                ...current,
+                                                role_ids: current.role_ids.includes(role.id)
+                                                    ? current.role_ids.filter((id) => id !== role.id)
+                                                    : [...current.role_ids, role.id],
+                                            }))
+                                        }
+                                    />
+                                    <span>{role.name} — {role.description}</span>
+                                </label>
+                            ))}
+                        </>
+                    )}
 
                                         <button type="submit" disabled={savingEmployee}>
                                             {savingEmployee ? 'Saving…' : 'Save changes'}

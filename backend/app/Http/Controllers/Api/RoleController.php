@@ -194,4 +194,52 @@ class RoleController extends Controller
             ],
         ]);
     }
+
+    public function destroy(Request $request, Role $role): JsonResponse
+    {
+        $actor = $request->user();
+
+        if (!$actor instanceof User) {
+            abort(401);
+        }
+
+        if ($role->is_system) {
+            abort(403, 'Built-in roles cannot be deleted.');
+        }
+
+        DB::transaction(function () use ($role, $actor, $request): void {
+            $lockedRole = Role::query()
+                ->lockForUpdate()
+                ->findOrFail($role->id);
+
+            if ($lockedRole->is_system) {
+                abort(403, 'Built-in roles cannot be deleted.');
+            }
+
+            if ($lockedRole->users()->exists()) {
+                throw ValidationException::withMessages([
+                    'role' => 'Remove this role from all employees before deleting it.',
+                ]);
+            }
+
+            $log = new AuditLog();
+            $log->actor_user_id = $actor->id;
+            $log->event_type = 'role.deleted';
+            $log->subject_type = 'role';
+            $log->subject_id = $lockedRole->id;
+            $log->metadata = [
+                'role_slug' => $lockedRole->slug,
+                'role_name' => $lockedRole->name,
+            ];
+            $log->ip_address = $request->ip();
+            $log->created_at = now();
+            $log->save();
+
+            $lockedRole->delete();
+        });
+
+        return response()->json([
+            'message' => 'Custom role deleted.',
+        ]);
+    }
 }

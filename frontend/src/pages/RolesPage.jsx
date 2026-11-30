@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { createRole, getRoles, updateRole } from '../authApi'
 import '../App.css'
+import { createRole, deleteRole, getRoles, updateRole } from '../authApi'
 
 const emptyForm = {
     name: '',
@@ -20,6 +20,7 @@ export default function RolesPage() {
     const [error, setError] = useState('')
     const [message, setMessage] = useState('')
     const [reloadKey, setReloadKey] = useState(0)
+    const [deletingRoleId, setDeletingRoleId] = useState(null)
 
     useEffect(() => {
         let active = true
@@ -116,6 +117,33 @@ export default function RolesPage() {
             setError(requestError.message)
         } finally {
             setSaving(false)
+        }
+    }
+
+    async function handleDeleteRole(role) {
+        if (!window.confirm(`Delete the custom role "${role.name}"?`)) {
+            return
+        }
+
+        setDeletingRoleId(role.id)
+        setError('')
+        setMessage('')
+
+        try {
+            await deleteRole(role.id)
+
+            if (editingRoleId === role.id) {
+                setEditingRoleId(null)
+                setForm(emptyForm)
+                setShowRoleForm(false)
+            }
+
+            setMessage(`Role "${role.name}" was deleted.`)
+            setReloadKey((current) => current + 1)
+        } catch (requestError) {
+            setError(requestError.message)
+        } finally {
+            setDeletingRoleId(null)
         }
     }
 
@@ -236,19 +264,37 @@ export default function RolesPage() {
                                 Permissions:{' '}
                                 {role.permissions.length
                                     ? role.permissions
-                                          .map((permission) => permission.code)
-                                          .join(', ')
+                                        .map((permission) => permission.code)
+                                        .join(', ')
                                     : 'None'}
                             </p>
 
                             {!role.is_system && (
-                                <button
-                                    type="button"
-                                    className="secondary-button"
-                                    onClick={() => startEditing(role)}
-                                >
-                                    Edit role
-                                </button>
+                                <div>
+                                    <button
+                                        type="button"
+                                        className="secondary-button"
+                                        onClick={() => startEditing(role)}
+                                    >
+                                        Edit role
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="secondary-button"
+                                        onClick={() => handleDeleteRole(role)}
+                                        disabled={deletingRoleId === role.id || role.users_count > 0}
+                                        title={
+                                            role.users_count > 0
+                                                ? 'Remove this role from all employees before deleting it.'
+                                                : undefined
+                                        }
+                                    >
+                                        {deletingRoleId === role.id ? 'Deleting…' : 'Delete role'}
+                                    </button>
+                                </div>
+
+
                             )}
                         </li>
                     ))}
