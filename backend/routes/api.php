@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\AssetController;
 use App\Http\Controllers\Api\TicketController;
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\AuditLogController;
+use App\Http\Controllers\Api\RoleController;
 
 
 
@@ -102,10 +103,27 @@ Route::middleware([
         [EmployeeController::class, 'activate'],
     )->middleware('permission:employees.activate');
 
+    Route::put(
+    '/employees/{employee}/roles',
+    [EmployeeController::class, 'updateRoles'],
+)->middleware('permission:roles.manage');
+
     // Audit log
 
     Route::get('/audit-logs', [AuditLogController::class, 'index'])
         ->middleware('permission:audit_logs.view');
+
+    // Roles
+    Route::get('/roles', [RoleController::class, 'index'])
+        ->middleware('permission:roles.manage');
+
+    Route::post('/roles', [RoleController::class, 'store'])
+        ->middleware('permission:roles.manage');
+
+    Route::put('/roles/{role}', [RoleController::class, 'update'])
+        ->middleware('permission:roles.manage');
+    
+        
 
 });
 

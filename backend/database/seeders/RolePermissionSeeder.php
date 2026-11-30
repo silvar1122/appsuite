@@ -35,6 +35,7 @@ class RolePermissionSeeder extends Seeder
                 'audit_logs.view' => 'View audit event logs.',
                 'employees.activate' => 'Activate employee accounts.',
                 'tickets.progress' => 'Move tickets into progress.',
+                'roles.manage' => 'Create custom roles and manage their permissions and assignments.',
             ];
 
             $permissions = collect();

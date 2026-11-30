@@ -90,6 +90,34 @@ async function patchJson(path, payload) {
     return { response, data }
 }
 
+async function putJson(path, payload) {
+    const csrfResponse = await fetch('/sanctum/csrf-cookie', {
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+    })
+
+    const csrfToken = getCookie('XSRF-TOKEN')
+
+    if (!csrfResponse.ok || !csrfToken) {
+        throw new Error('Could not start a secure session. Please try again.')
+    }
+
+    const response = await fetch(path, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-XSRF-TOKEN': csrfToken,
+        },
+        body: JSON.stringify(payload),
+    })
+
+    const data = await response.json().catch(() => null)
+
+    return { response, data }
+}
+
 export async function getCurrentUser() {
     const response = await fetch('/api/user', {
         credentials: 'include',
@@ -373,6 +401,52 @@ export async function activateEmployee(employeeId) {
 
     if (!data?.data) {
         throw new Error('The employee response was invalid.')
+    }
+
+    return data.data
+}
+
+export async function getRoles() {
+    const result = await getJson('/api/roles', 'Could not load roles.')
+
+    if (!Array.isArray(result?.data?.roles) || !Array.isArray(result?.data?.permissions)) {
+        throw new Error('The roles response was invalid.')
+    }
+
+    return result.data
+}
+
+export async function createRole(role) {
+    const { response, data } = await postJson('/api/roles', role)
+
+    if (!response.ok) {
+        throw new Error(errorMessage(response, data, 'Could not create the role.'))
+    }
+
+    return data.data
+}
+
+export async function updateRole(roleId, role) {
+    const { response, data } = await putJson(
+        `/api/roles/${encodeURIComponent(roleId)}`,
+        role,
+    )
+
+    if (!response.ok) {
+        throw new Error(errorMessage(response, data, 'Could not update the role.'))
+    }
+
+    return data.data
+}
+
+export async function updateEmployeeRoles(employeeId, roleIds) {
+    const { response, data } = await putJson(
+        `/api/employees/${encodeURIComponent(employeeId)}/roles`,
+        { role_ids: roleIds },
+    )
+
+    if (!response.ok) {
+        throw new Error(errorMessage(response, data, 'Could not update employee roles.'))
     }
 
     return data.data
