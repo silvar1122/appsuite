@@ -245,6 +245,10 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
                     View tickets
                 </a>
 
+                <a className="text-link" href="/audit-logs">
+                    View audit log
+                </a>
+
                 {canCreateAssets && (
                     <button
                         type="button"

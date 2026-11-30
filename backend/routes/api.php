@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AssetAssignmentController;
 use App\Http\Controllers\Api\AssetController;
 use App\Http\Controllers\Api\TicketController;
 use App\Http\Controllers\Api\EmployeeController;
+use App\Http\Controllers\Api\AuditLogController;
 
 
 
@@ -101,6 +102,10 @@ Route::middleware([
         [EmployeeController::class, 'activate'],
     )->middleware('permission:employees.activate');
 
+    // Audit log
+
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])
+        ->middleware('permission:audit_logs.view');
 
 });
 

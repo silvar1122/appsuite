@@ -11,6 +11,7 @@ import AssetsPage from './pages/AssetsPage'
 import EmployeesPage from './pages/EmployeesPage'
 import TicketsPage from './pages/TicketsPage'
 import AssetDetailPage from './pages/AssetDetailPage'
+import AuditLogsPage from './pages/AuditLogsPage'
 
 function App() {
   const isSetPasswordPage = window.location.pathname === '/set-password'
@@ -18,6 +19,7 @@ function App() {
   const isEmployeesPage = window.location.pathname === '/employees'
   const isTicketsPage = window.location.pathname === '/tickets'
   const assetDetailMatch = window.location.pathname.match(/^\/assets\/(\d+)$/)
+  const isAuditLogsPage = window.location.pathname === '/audit-logs'
   const assetDetailId = assetDetailMatch?.[1]
 
 
@@ -162,12 +164,11 @@ function App() {
     page = <AssetDetailPage assetId={assetDetailId} user={user} />
   } else if (isEmployeesPage) {
     page = <EmployeesPage user={user} />
-
-  }
-  else if (isTicketsPage) {
+  } else if (isAuditLogsPage) {
+    page = <AuditLogsPage />
+  }else if (isTicketsPage) {
     page = <TicketsPage user={user} />
-  }
-  else {
+  } else {
     page = (
       <AssetsPage
         user={user}

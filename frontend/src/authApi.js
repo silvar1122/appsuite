@@ -215,6 +215,19 @@ export async function returnAsset(assignmentId, returnReason) {
     return data.data
 }
 
+export async function getAuditLogs(page = 1) {
+    const result = await getJson(
+        `/api/audit-logs?page=${encodeURIComponent(page)}`,
+        'Could not load audit logs.',
+    )
+
+    if (!Array.isArray(result?.data) || !result?.meta) {
+        throw new Error('The audit log response was invalid.')
+    }
+
+    return result
+}
+
 export async function getTickets(page = 1, { search = '', status = '' } = {}) {
     const params = new URLSearchParams({ page: String(page) })
 
