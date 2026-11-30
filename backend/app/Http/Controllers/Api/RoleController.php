@@ -118,4 +118,80 @@ class RoleController extends Controller
             ],
         ], 201);
     }
+
+    public function update(Request $request, Role $role): JsonResponse
+    {
+        $actor = $request->user();
+
+        if (!$actor instanceof User) {
+            abort(401);
+        }
+
+        if ($role->is_system) {
+            abort(403, 'Built-in roles cannot be edited.');
+        }
+
+        $validated = $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'max:120',
+                Rule::unique('roles', 'name')->ignore($role->id),
+            ],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'mfa_required' => ['required', 'boolean'],
+            'permission_ids' => ['present', 'array'],
+            'permission_ids.*' => ['integer', 'distinct', 'exists:permissions,id'],
+        ]);
+
+        $updatedRole = DB::transaction(function () use ($role, $validated, $actor, $request): Role {
+            $lockedRole = Role::query()
+                ->lockForUpdate()
+                ->findOrFail($role->id);
+
+            if ($lockedRole->is_system) {
+                abort(403, 'Built-in roles cannot be edited.');
+            }
+
+            $previousPermissionIds = $lockedRole->permissions()
+                ->pluck('permissions.id')
+                ->all();
+
+            $lockedRole->name = $validated['name'];
+            $lockedRole->description = $validated['description'] ?? null;
+            $lockedRole->mfa_required = $validated['mfa_required'];
+            $lockedRole->save();
+            $lockedRole->permissions()->sync($validated['permission_ids']);
+
+            $log = new AuditLog();
+            $log->actor_user_id = $actor->id;
+            $log->event_type = 'role.updated';
+            $log->subject_type = 'role';
+            $log->subject_id = $lockedRole->id;
+            $log->metadata = [
+                'role_slug' => $lockedRole->slug,
+                'previous_permission_ids' => $previousPermissionIds,
+                'new_permission_ids' => $validated['permission_ids'],
+            ];
+            $log->ip_address = $request->ip();
+            $log->created_at = now();
+            $log->save();
+
+            return $lockedRole;
+        });
+
+        $updatedRole->load('permissions:id,code,description');
+
+        return response()->json([
+            'data' => [
+                'id' => $updatedRole->id,
+                'name' => $updatedRole->name,
+                'slug' => $updatedRole->slug,
+                'description' => $updatedRole->description,
+                'is_system' => $updatedRole->is_system,
+                'mfa_required' => $updatedRole->mfa_required,
+                'permissions' => $updatedRole->permissions,
+            ],
+        ]);
+    }
 }

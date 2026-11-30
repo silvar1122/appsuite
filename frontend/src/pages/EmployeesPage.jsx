@@ -4,7 +4,8 @@ import {
     createEmployee,
     deactivateEmployee,
     getEmployees,
-    updateEmployee,
+    updateEmployee, getRoles,
+    updateEmployeeRoles,
 } from '../authApi'
 import '../App.css'
 

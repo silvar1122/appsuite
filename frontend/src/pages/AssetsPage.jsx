@@ -249,6 +249,10 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
                     View audit log
                 </a>
 
+                <a className="text-link" href="/roles">
+                    Manage roles
+                </a>
+
                 {canCreateAssets && (
                     <button
                         type="button"
