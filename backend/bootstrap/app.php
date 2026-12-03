@@ -8,6 +8,7 @@ use App\Http\Middleware\RequirePermission;
 use App\Http\Middleware\RequireCompletedMfa;
 use App\Http\Middleware\PreventRequiredMfaDisable;
 use App\Http\Middleware\RequireActiveAccount;
+use App\Http\Middleware\ThrottlePasswordResetRequests;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -26,6 +27,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'mfa.complete' => RequireCompletedMfa::class,
             'mfa.protect-disable' => PreventRequiredMfaDisable::class,
             'account.active' => RequireActiveAccount::class,
+        ]);
+
+        $middleware->appendToGroup('web', [
+            ThrottlePasswordResetRequests::class,
         ]);
 
         $middleware->statefulApi();
