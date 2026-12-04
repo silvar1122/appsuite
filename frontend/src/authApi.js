@@ -226,6 +226,23 @@ export async function getAssetAssignmentHistory(assetId, page = 1) {
     return result
 }
 
+export async function retireAsset(assetId, retirementReason) {
+    const { response, data } = await postJson(
+        `/api/assets/${encodeURIComponent(assetId)}/retire`,
+        { retirement_reason: retirementReason },
+    )
+
+    if (!response.ok) {
+        throw new Error(errorMessage(response, data, 'Could not retire the asset.'))
+    }
+
+    if (!data?.data) {
+        throw new Error('The asset response was invalid.')
+    }
+
+    return data.data
+}
+
 export async function getEmployees(page = 1) {
     const result = await getJson(
         `/api/employees?page=${encodeURIComponent(page)}`,

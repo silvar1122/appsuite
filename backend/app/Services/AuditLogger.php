@@ -64,6 +64,7 @@ class AuditLogger
     public function assetRetired(
         User $actor,
         Asset $asset,
+        string $retirementReason,
         ?string $ipAddress,
     ): void {
         $this->write(
@@ -74,7 +75,9 @@ class AuditLogger
             [
                 'old_status' => 'active',
                 'new_status' => 'retired',
+                'retirement_reason' => $retirementReason,
             ],
+            
             $ipAddress,
         );
     }

@@ -93,6 +93,12 @@ class AssetAssignmentController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($assignment->asset_id);
 
+            if ($lockedAsset->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'asset' => 'Only active assets can be returned.',
+                ]);
+            }
+
             $lockedAssignment = AssetAssignment::query()
                 ->lockForUpdate()
                 ->findOrFail($assignment->id);

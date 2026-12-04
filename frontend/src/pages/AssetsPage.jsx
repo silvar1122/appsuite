@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { assignAsset, createAsset, getAssets, getEmployees, returnAsset, createTicket } from '../authApi'
+import { assignAsset, createAsset, getAssets, getEmployees, returnAsset, createTicket, retireAsset } from '../authApi'
 import '../App.css'
 
 const emptyForm = {
@@ -44,6 +44,12 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
     const [statusInput, setStatusInput] = useState('')
     const [search, setSearch] = useState('')
     const [statusFilter, setStatusFilter] = useState('')
+
+    const [retiringAssetId, setRetiringAssetId] = useState(null)
+    const [retirementReason, setRetirementReason] = useState('')
+    const [savingRetirement, setSavingRetirement] = useState(false)
+    const [retirementError, setRetirementError] = useState('')
+    const [retiredMessage, setRetiredMessage] = useState('')
 
     const canCreateAssets = user.roles?.includes('asset_manager') ?? false
 
@@ -223,6 +229,25 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
         }
     }
 
+    async function handleRetireAsset(event, asset) {
+        event.preventDefault()
+        setSavingRetirement(true)
+        setRetirementError('')
+        setRetiredMessage('')
+
+        try {
+            await retireAsset(asset.id, retirementReason.trim())
+            setRetiringAssetId(null)
+            setRetirementReason('')
+            setRetiredMessage(`${asset.asset_tag} was retired.`)
+            setReloadKey((current) => current + 1)
+        } catch (requestError) {
+            setRetirementError(requestError.message)
+        } finally {
+            setSavingRetirement(false)
+        }
+    }
+
     return (
         <div className="asset-page">
             <section className="form-card">
@@ -347,6 +372,7 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
 
                 {createdMessage && <p className="notice" role="status">{createdMessage}</p>}
                 {returnedMessage && <p className="notice" role="status">{returnedMessage}</p>}
+                {retiredMessage && <p className="notice" role="status">{retiredMessage}</p>}
 
                 <form onSubmit={applyAssetFilters}>
                     <label className="field">
@@ -401,6 +427,63 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
                                             ? `${asset.current_assignment.employee.first_name} ${asset.current_assignment.employee.last_name}`
                                             : 'Unassigned'}
                                     </p>
+
+                                    {asset.status === 'retired' && (
+                                        <p>Retirement reason: {asset.retirement_reason || 'Not recorded'}</p>
+                                    )}
+
+                                    {canCreateAssets && asset.status === 'active' && !asset.current_assignment && (
+                                        retiringAssetId === asset.id ? (
+                                            <form onSubmit={(event) => handleRetireAsset(event, asset)}>
+                                                <label className="field">
+                                                    <span>Reason for retiring this asset</span>
+                                                    <textarea
+                                                        value={retirementReason}
+                                                        onChange={(event) => setRetirementReason(event.target.value)}
+                                                        maxLength={1000}
+                                                        required
+                                                    />
+                                                </label>
+
+                                                {retirementError && (
+                                                    <p className="notice error" role="alert">{retirementError}</p>
+                                                )}
+
+                                                <button
+                                                    type="submit"
+                                                    disabled={savingRetirement || !retirementReason.trim()}
+                                                >
+                                                    {savingRetirement ? 'Retiring…' : 'Confirm retirement'}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="secondary-button"
+                                                    onClick={() => {
+                                                        setRetiringAssetId(null)
+                                                        setRetirementReason('')
+                                                        setRetirementError('')
+                                                    }}
+                                                    disabled={savingRetirement}
+                                                >
+                                                    Cancel
+                                                </button>
+                                            </form>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                className="secondary-button"
+                                                onClick={() => {
+                                                    setRetiringAssetId(asset.id)
+                                                    setRetirementReason('')
+                                                    setRetirementError('')
+                                                }}
+                                            >
+                                                Retire asset
+                                            </button>
+                                        )
+                                    )}
+
+
                                     {asset.status === 'active' &&
                                         asset.current_assignment &&
                                         Number(asset.current_assignment.employee.id) === Number(user.id) && (

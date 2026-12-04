@@ -115,6 +115,7 @@ class AssetController extends Controller
             'manufacturer' => $asset->manufacturer,
             'model' => $asset->model,
             'serial_number' => $asset->serial_number,
+            'retirement_reason' => $asset->retirement_reason,
             'status' => $asset->status,
             'current_assignment' => $assignment ? [
                 'id' => $assignment->id,
@@ -249,7 +250,11 @@ class AssetController extends Controller
             abort(401);
         }
 
-        $retiredAsset = DB::transaction(function () use ($asset, $actor, $auditLogger, $request) {
+        $validated = $request->validate([
+            'retirement_reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $retiredAsset = DB::transaction(function () use ($asset, $actor, $auditLogger, $request, $validated) {
             $lockedAsset = Asset::query()
                 ->lockForUpdate()
                 ->findOrFail($asset->id);
@@ -267,11 +272,14 @@ class AssetController extends Controller
             }
 
             $lockedAsset->status = 'retired';
+            $lockedAsset->retirement_reason = trim($validated['retirement_reason']);
             $lockedAsset->save();
+
 
             $auditLogger->assetRetired(
                 $actor,
                 $lockedAsset,
+                $validated['retirement_reason'],
                 $request->ip(),
             );
 
