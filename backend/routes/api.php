@@ -8,6 +8,8 @@ use App\Http\Controllers\Api\TicketController;
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\RoleController;
+use App\Http\Controllers\Api\DepartmentController;
+use App\Http\Controllers\Api\LocationController;
 
 
 
@@ -125,6 +127,18 @@ Route::middleware([
 
     Route::delete('/roles/{role}', [RoleController::class, 'destroy'])
         ->middleware('permission:roles.manage');
+
+    // Departments
+    Route::get('/departments', [DepartmentController::class, 'index'])
+        ->middleware('permission:employees.view_all');
+    Route::post('/departments', [DepartmentController::class, 'store'])
+        ->middleware('permission:departments.manage');
+
+        // Location
+    Route::get('/locations', [LocationController::class, 'index'])
+        ->middleware('permission:employees.view_all');
+    Route::post('/locations', [LocationController::class, 'store'])
+        ->middleware('permission:locations.manage');
 
 
 
