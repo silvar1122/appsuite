@@ -6,6 +6,10 @@ import {
     getEmployees,
     updateEmployee, getRoles,
     updateEmployeeRoles,
+    getDepartments,
+    getLocations,
+    createDepartment,
+    createLocation,
 } from '../authApi'
 import '../App.css'
 
@@ -13,6 +17,8 @@ const emptyEmployeeForm = {
     first_name: '',
     last_name: '',
     email: '',
+    department_id: '',
+    location_id: ''
 }
 
 export default function EmployeesPage({ user }) {
@@ -32,6 +38,8 @@ export default function EmployeesPage({ user }) {
         first_name: '',
         last_name: '',
         email: '',
+        department_id: '',
+        location_id: ''
     })
     const [savingEmployee, setSavingEmployee] = useState(false)
     const [deactivatingEmployeeId, setDeactivatingEmployeeId] = useState(null)
@@ -42,6 +50,19 @@ export default function EmployeesPage({ user }) {
     const [availableRoles, setAvailableRoles] = useState([])
     const [rolesLoading, setRolesLoading] = useState(false)
     const [rolesError, setRolesError] = useState('')
+
+    const [departments, setDepartments] = useState([])
+    const [locations, setLocations] = useState([])
+    const [lookupsLoading, setLookupsLoading] = useState(false)
+    const [lookupsError, setLookupsError] = useState('')
+
+    const [showDepartmentForm, setShowDepartmentForm] = useState(false)
+    const [showLocationForm, setShowLocationForm] = useState(false)
+    const [departmentName, setDepartmentName] = useState('')
+    const [locationName, setLocationName] = useState('')
+    const [savingLookup, setSavingLookup] = useState(false)
+    const [lookupError, setLookupError] = useState('')
+    const [lookupMessage, setLookupMessage] = useState('')
 
     const canCreateEmployees = user.roles?.includes('asset_manager') ?? false
 
@@ -96,6 +117,31 @@ export default function EmployeesPage({ user }) {
         }
     }, [canCreateEmployees])
 
+    useEffect(() => {
+        if (!canCreateEmployees) return
+
+        let active = true
+        setLookupsLoading(true)
+        setLookupsError('')
+
+        Promise.all([getDepartments(), getLocations()])
+            .then(([departmentList, locationList]) => {
+                if (!active) return
+                setDepartments(departmentList)
+                setLocations(locationList)
+            })
+            .catch((requestError) => {
+                if (active) setLookupsError(requestError.message)
+            })
+            .finally(() => {
+                if (active) setLookupsLoading(false)
+            })
+
+        return () => {
+            active = false
+        }
+    }, [canCreateEmployees])
+
     function handleFieldChange(event) {
         const { name, value } = event.target
         setForm((current) => ({ ...current, [name]: value }))
@@ -111,6 +157,8 @@ export default function EmployeesPage({ user }) {
             first_name: form.first_name.trim(),
             last_name: form.last_name.trim(),
             email: form.email.trim(),
+            department_id: form.department_id || null,
+            location_id: form.location_id || null
         }
 
         try {
@@ -132,12 +180,15 @@ export default function EmployeesPage({ user }) {
         }
     }
 
+
     function startEditing(employee) {
         setEditingEmployeeId(employee.id)
         setEditForm({
             first_name: employee.first_name,
             last_name: employee.last_name,
             email: employee.email,
+            department_id: String(employee.department_id ?? ''),
+            location_id: String(employee.location_id ?? ''),
             role_ids: employee.roles?.some((role) => role.slug === 'asset_manager')
                 ? null
                 : (employee.roles ?? [])
@@ -162,6 +213,8 @@ export default function EmployeesPage({ user }) {
                 first_name: editForm.first_name.trim(),
                 last_name: editForm.last_name.trim(),
                 email: editForm.email.trim(),
+                department_id: editForm.department_id || null,
+                location_id: editForm.location_id || null,
             })
 
             if (Array.isArray(editForm.role_ids)) {
@@ -226,6 +279,48 @@ export default function EmployeesPage({ user }) {
         }
     }
 
+    async function handleCreateDepartment(event) {
+        event.preventDefault()
+        setSavingLookup(true)
+        setLookupError('')
+        setLookupMessage('')
+
+        try {
+            const department = await createDepartment(departmentName.trim())
+            setDepartments((current) =>
+                [...current, department].sort((a, b) => a.name.localeCompare(b.name)),
+            )
+            setDepartmentName('')
+            setShowDepartmentForm(false)
+            setLookupMessage(`Department "${department.name}" added.`)
+        } catch (requestError) {
+            setLookupError(requestError.message)
+        } finally {
+            setSavingLookup(false)
+        }
+    }
+
+    async function handleCreateLocation(event) {
+        event.preventDefault()
+        setSavingLookup(true)
+        setLookupError('')
+        setLookupMessage('')
+
+        try {
+            const location = await createLocation(locationName.trim())
+            setLocations((current) =>
+                [...current, location].sort((a, b) => a.name.localeCompare(b.name)),
+            )
+            setLocationName('')
+            setShowLocationForm(false)
+            setLookupMessage(`Location "${location.name}" added.`)
+        } catch (requestError) {
+            setLookupError(requestError.message)
+        } finally {
+            setSavingLookup(false)
+        }
+    }
+
     return (
         <section className="form-card">
             <h1>Employees</h1>
@@ -254,6 +349,73 @@ export default function EmployeesPage({ user }) {
                 >
                     {showCreateForm ? 'Close form' : 'Add employee'}
                 </button>
+            )}
+
+            {canCreateEmployees && (
+                <>
+                    <h2>Departments and locations</h2>
+
+                    {lookupsLoading && <p role="status">Loading options…</p>}
+                    {lookupsError && <p className="notice error" role="alert">{lookupsError}</p>}
+                    {lookupError && <p className="notice error" role="alert">{lookupError}</p>}
+                    {lookupMessage && <p className="notice" role="status">{lookupMessage}</p>}
+
+                    <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => {
+                            setShowDepartmentForm((current) => !current)
+                            setLookupError('')
+                        }}
+                    >
+                        {showDepartmentForm ? 'Close department form' : 'Add department'}
+                    </button>
+
+                    {showDepartmentForm && (
+                        <form onSubmit={handleCreateDepartment}>
+                            <label className="field">
+                                <span>Department name</span>
+                                <input
+                                    value={departmentName}
+                                    onChange={(event) => setDepartmentName(event.target.value)}
+                                    maxLength={120}
+                                    required
+                                />
+                            </label>
+                            <button type="submit" disabled={savingLookup}>
+                                {savingLookup ? 'Saving…' : 'Save department'}
+                            </button>
+                        </form>
+                    )}
+
+                    <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => {
+                            setShowLocationForm((current) => !current)
+                            setLookupError('')
+                        }}
+                    >
+                        {showLocationForm ? 'Close location form' : 'Add location'}
+                    </button>
+
+                    {showLocationForm && (
+                        <form onSubmit={handleCreateLocation}>
+                            <label className="field">
+                                <span>Location name</span>
+                                <input
+                                    value={locationName}
+                                    onChange={(event) => setLocationName(event.target.value)}
+                                    maxLength={120}
+                                    required
+                                />
+                            </label>
+                            <button type="submit" disabled={savingLookup}>
+                                {savingLookup ? 'Saving…' : 'Save location'}
+                            </button>
+                        </form>
+                    )}
+                </>
             )}
 
             {showCreateForm && canCreateEmployees && (
@@ -293,7 +455,39 @@ export default function EmployeesPage({ user }) {
                         />
                     </label>
 
-                
+                    <label className="field">
+                        <span>Department (optional)</span>
+                        <select
+                            name="department_id"
+                            value={form.department_id}
+                            onChange={handleFieldChange}
+                        >
+                            <option value="">No department</option>
+                            {departments.map((department) => (
+                                <option key={department.id} value={department.id}>
+                                    {department.name}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+
+                    <label className="field">
+                        <span>Location (optional)</span>
+                        <select
+                            name="location_id"
+                            value={form.location_id}
+                            onChange={handleFieldChange}
+                        >
+                            <option value="">No location</option>
+                            {locations.map((location) => (
+                                <option key={location.id} value={location.id}>
+                                    {location.name}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+
+
 
                     {createError && (
                         <p className="notice error" role="alert">{createError}</p>
@@ -320,6 +514,16 @@ export default function EmployeesPage({ user }) {
                             <li className="asset-item" key={employee.id}>
                                 <h3>{employee.first_name} {employee.last_name}</h3>
                                 <p>{employee.email}</p>
+                                <p>
+                                    Department: {departments.find(
+                                        (item) => String(item.id) === String(employee.department_id),
+                                    )?.name ?? 'Not set'}
+                                </p>
+                                <p>
+                                    Location: {locations.find(
+                                        (item) => String(item.id) === String(employee.location_id),
+                                    )?.name ?? 'Not set'}
+                                </p>
                                 <p>Status: {employee.account_status}</p>
 
                                 {editingEmployeeId === employee.id ? (
@@ -370,32 +574,74 @@ export default function EmployeesPage({ user }) {
                                             />
                                         </label>
 
-                                            {Array.isArray(editForm.role_ids) && (
-                        <>
-                            <h3>Roles</h3>
+                                        <label className="field">
+                                            <span>Department (optional)</span>
+                                            <select
+                                                name="department_id"
+                                                value={editForm.department_id}
+                                                onChange={(event) =>
+                                                    setEditForm((current) => ({
+                                                        ...current,
+                                                        department_id: event.target.value,
+                                                    }))
+                                                }
+                                            >
+                                                <option value="">No department</option>
+                                                {departments.map((department) => (
+                                                    <option key={department.id} value={department.id}>
+                                                        {department.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </label>
 
-                            {rolesLoading && <p role="status">Loading roles…</p>}
-                            {rolesError && <p className="notice error" role="alert">{rolesError}</p>}
+                                        <label className="field">
+                                            <span>Location (optional)</span>
+                                            <select
+                                                name="location_id"
+                                                value={editForm.location_id}
+                                                onChange={(event) =>
+                                                    setEditForm((current) => ({
+                                                        ...current,
+                                                        location_id: event.target.value,
+                                                    }))
+                                                }
+                                            >
+                                                <option value="">No location</option>
+                                                {locations.map((location) => (
+                                                    <option key={location.id} value={location.id}>
+                                                        {location.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </label>
 
-                            {!rolesLoading && availableRoles.map((role) => (
-                                <label className="checkbox-field" key={role.id}>
-                                    <input
-                                        type="checkbox"
-                                        checked={editForm.role_ids.includes(role.id)}
-                                        onChange={() =>
-                                            setEditForm((current) => ({
-                                                ...current,
-                                                role_ids: current.role_ids.includes(role.id)
-                                                    ? current.role_ids.filter((id) => id !== role.id)
-                                                    : [...current.role_ids, role.id],
-                                            }))
-                                        }
-                                    />
-                                    <span>{role.name} — {role.description}</span>
-                                </label>
-                            ))}
-                        </>
-                    )}
+                                        {Array.isArray(editForm.role_ids) && (
+                                            <>
+                                                <h3>Roles</h3>
+
+                                                {rolesLoading && <p role="status">Loading roles…</p>}
+                                                {rolesError && <p className="notice error" role="alert">{rolesError}</p>}
+
+                                                {!rolesLoading && availableRoles.map((role) => (
+                                                    <label className="checkbox-field" key={role.id}>
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={editForm.role_ids.includes(role.id)}
+                                                            onChange={() =>
+                                                                setEditForm((current) => ({
+                                                                    ...current,
+                                                                    role_ids: current.role_ids.includes(role.id)
+                                                                        ? current.role_ids.filter((id) => id !== role.id)
+                                                                        : [...current.role_ids, role.id],
+                                                                }))
+                                                            }
+                                                        />
+                                                        <span>{role.name} — {role.description}</span>
+                                                    </label>
+                                                ))}
+                                            </>
+                                        )}
 
                                         <button type="submit" disabled={savingEmployee}>
                                             {savingEmployee ? 'Saving…' : 'Save changes'}

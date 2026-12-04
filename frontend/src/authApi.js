@@ -617,3 +617,57 @@ export async function requestPasswordReset(email) {
 
     return data?.status ?? 'If the address is registered, a password reset email will be sent.'
 }
+
+export async function getDepartments() {
+    const result = await getJson(
+        '/api/departments',
+        'Could not load departments.',
+    )
+
+    if (!Array.isArray(result?.data)) {
+        throw new Error('The department list response was invalid.')
+    }
+
+    return result.data
+}
+
+export async function createDepartment(name) {
+    const { response, data } = await postJson('/api/departments', { name })
+
+    if (!response.ok) {
+        throw new Error(errorMessage(response, data, 'Could not create the department.'))
+    }
+
+    if (!data?.data?.id || !data?.data?.name) {
+        throw new Error('The department response was invalid.')
+    }
+
+    return data.data
+}
+
+export async function getLocations() {
+    const result = await getJson(
+        '/api/locations',
+        'Could not load locations.',
+    )
+
+    if (!Array.isArray(result?.data)) {
+        throw new Error('The location list response was invalid.')
+    }
+
+    return result.data
+}
+
+export async function createLocation(name) {
+    const { response, data } = await postJson('/api/locations', { name })
+
+    if (!response.ok) {
+        throw new Error(errorMessage(response, data, 'Could not create the location.'))
+    }
+
+    if (!data?.data?.id || !data?.data?.name) {
+        throw new Error('The location response was invalid.')
+    }
+
+    return data.data
+}
