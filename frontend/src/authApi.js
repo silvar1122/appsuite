@@ -8,6 +8,10 @@ function getCookie(name) {
 }
 
 function errorMessage(response, data, fallback) {
+    if (response.status === 403 && data?.code === 'mfa_setup_required') {
+        window.dispatchEvent(new Event('appsuite:mfa-setup-required'))
+        return 'MFA setup is required before continuing.'
+    }
     if (response.status === 429) {
         return 'Too many attempts. Please wait and try again.'
     }

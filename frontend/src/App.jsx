@@ -30,6 +30,7 @@ function App() {
   const [challengeRequired, setChallengeRequired] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [mfaSetupRequired, setMfaSetupRequired] = useState(false)
 
   useEffect(() => {
     if (isSetPasswordPage || isForgotPasswordPage) return
@@ -51,6 +52,28 @@ function App() {
       active = false
     }
   }, [isSetPasswordPage, isForgotPasswordPage])
+
+  useEffect(() => {
+    let active = true
+
+    async function handleMfaSetupRequired() {
+      setMfaSetupRequired(true)
+
+      try {
+        const currentUser = await getCurrentUser()
+        if (active && currentUser) setUser(currentUser)
+      } catch {
+        // Keep the MFA setup screen visible; the setup page can show its own load error.
+      }
+    }
+
+    window.addEventListener('appsuite:mfa-setup-required', handleMfaSetupRequired)
+
+    return () => {
+      active = false
+      window.removeEventListener('appsuite:mfa-setup-required', handleMfaSetupRequired)
+    }
+  }, [])
 
   async function handleSignIn(email, password) {
     setError('')
@@ -149,8 +172,19 @@ function App() {
         error={error}
       />
     )
-  }
-  else if (isRolesPage) {
+  } else if (
+    mfaSetupRequired ||
+    (user?.requires_mfa && !user?.mfa_confirmed)
+  ) {
+    page = (
+      <MfaSetupPage
+        onComplete={(currentUser) => {
+          setUser(currentUser)
+          setMfaSetupRequired(false)
+        }}
+      />
+    )
+  } else if (isRolesPage) {
     page = <RolesPage />
   } else if (!user) {
     page = (
