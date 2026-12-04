@@ -134,11 +134,17 @@ Route::middleware([
     Route::post('/departments', [DepartmentController::class, 'store'])
         ->middleware('permission:departments.manage');
 
-        // Location
+    // Location
     Route::get('/locations', [LocationController::class, 'index'])
         ->middleware('permission:employees.view_all');
     Route::post('/locations', [LocationController::class, 'store'])
         ->middleware('permission:locations.manage');
+
+    //resend invitation
+    Route::post(
+        '/employees/{employee}/resend-invitation',
+        [EmployeeController::class, 'resendInvitation'],
+    )->middleware('permission:employees.invite');
 
 
 

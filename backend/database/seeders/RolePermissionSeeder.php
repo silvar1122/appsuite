@@ -36,6 +36,7 @@ class RolePermissionSeeder extends Seeder
                 'employees.activate' => 'Activate employee accounts.',
                 'tickets.progress' => 'Move tickets into progress.',
                 'roles.manage' => 'Create custom roles and manage their permissions and assignments.',
+                'employees.invite' => 'Resend pending employee activation invitations.'
             ];
 
             $permissions = collect();

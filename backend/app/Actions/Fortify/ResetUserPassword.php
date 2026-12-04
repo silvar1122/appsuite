@@ -30,14 +30,24 @@ class ResetUserPassword implements ResetsUserPasswords
         ])->validate();
 
         DB::transaction(function () use ($user, $validated): void {
-            $user->forceFill([
+            $lockedUser = User::query()
+                ->lockForUpdate()
+                ->findOrFail($user->getKey());
+
+            $attributes = [
                 'password' => Hash::make($validated['password']),
                 'remember_token' => Str::random(60),
-            ])->save();
+            ];
+
+            if ($lockedUser->account_status === 'pending_activation') {
+                $attributes['account_status'] = 'active';
+            }
+
+            $lockedUser->forceFill($attributes)->save();
 
             if (config('session.driver') === 'database') {
                 DB::table(config('session.table', 'sessions'))
-                    ->where('user_id', $user->getKey())
+                    ->where('user_id', $lockedUser->getKey())
                     ->delete();
             }
         });

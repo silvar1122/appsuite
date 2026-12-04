@@ -55,7 +55,7 @@ class EmployeeController extends Controller
             $employee->department_id = $validated['department_id'] ?? null;
             $employee->location_id = $validated['location_id'] ?? null;
             $employee->password = Str::random(64);
-            $employee->account_status = 'active';
+            $employee->account_status = 'pending_activation';
             $employee->save();
 
             $employee->roles()->attach($staffRole->id);
@@ -410,6 +410,52 @@ class EmployeeController extends Controller
                 'employee_id' => $employee->id,
                 'roles' => $updatedRoles,
             ],
+        ]);
+    }
+
+    public function resendInvitation(
+        Request $request,
+        User $employee,
+        AuditLogger $auditLogger,
+    ): JsonResponse {
+        $actor = $request->user();
+
+        if (!$actor instanceof User) {
+            abort(401);
+        }
+
+        if ($employee->account_status !== 'pending_activation') {
+            throw ValidationException::withMessages([
+                'employee' => 'An invitation can only be resent for a pending account.',
+            ]);
+        }
+
+        try {
+            $status = Password::sendResetLink(['email' => $employee->email]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return response()->json([
+                'message' => 'Could not send the activation invitation.',
+            ], 500);
+        }
+
+        if ($status === Password::RESET_THROTTLED) {
+            return response()->json([
+                'message' => 'Please wait before resending this invitation.',
+            ], 429);
+        }
+
+        if ($status !== Password::RESET_LINK_SENT) {
+            return response()->json([
+                'message' => 'Could not send the activation invitation.',
+            ], 500);
+        }
+
+        $auditLogger->employeeInvitationResent($actor, $employee, $request->ip());
+
+        return response()->json([
+            'message' => 'Activation invitation sent.',
         ]);
     }
 }

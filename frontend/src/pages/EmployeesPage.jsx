@@ -10,6 +10,7 @@ import {
     getLocations,
     createDepartment,
     createLocation,
+    resendEmployeeInvitation
 } from '../authApi'
 import '../App.css'
 
@@ -63,6 +64,8 @@ export default function EmployeesPage({ user }) {
     const [savingLookup, setSavingLookup] = useState(false)
     const [lookupError, setLookupError] = useState('')
     const [lookupMessage, setLookupMessage] = useState('')
+
+    const [resendingInvitationId, setResendingInvitationId] = useState(null)
 
     const canCreateEmployees = user.roles?.includes('asset_manager') ?? false
 
@@ -321,6 +324,21 @@ export default function EmployeesPage({ user }) {
         }
     }
 
+    async function handleResendInvitation(employee) {
+        setResendingInvitationId(employee.id)
+        setEmployeeActionError('')
+        setEmployeeActionMessage('')
+
+        try {
+            const result = await resendEmployeeInvitation(employee.id)
+            setEmployeeActionMessage(result?.message ?? 'Activation invitation sent.')
+        } catch (requestError) {
+            setEmployeeActionError(requestError.message)
+        } finally {
+            setResendingInvitationId(null)
+        }
+    }
+
     return (
         <section className="form-card">
             <h1>Employees</h1>
@@ -366,6 +384,7 @@ export default function EmployeesPage({ user }) {
                         onClick={() => {
                             setShowDepartmentForm((current) => !current)
                             setLookupError('')
+                            setShowLocationForm(false)
                         }}
                     >
                         {showDepartmentForm ? 'Close department form' : 'Add department'}
@@ -394,6 +413,7 @@ export default function EmployeesPage({ user }) {
                         onClick={() => {
                             setShowLocationForm((current) => !current)
                             setLookupError('')
+                            setShowDepartmentForm(false)
                         }}
                     >
                         {showLocationForm ? 'Close location form' : 'Add location'}
@@ -688,6 +708,18 @@ export default function EmployeesPage({ user }) {
                                                 {activatingEmployeeId === employee.id
                                                     ? 'Activating…'
                                                     : 'Activate employee'}
+                                            </button>
+                                        )}
+                                        {employee.account_status === 'pending_activation' && (
+                                            <button
+                                                type="button"
+                                                className="secondary-button"
+                                                onClick={() => handleResendInvitation(employee)}
+                                                disabled={resendingInvitationId === employee.id}
+                                            >
+                                                {resendingInvitationId === employee.id
+                                                    ? 'Sending…'
+                                                    : 'Resend invitation'}
                                             </button>
                                         )}
                                     </>

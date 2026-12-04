@@ -231,6 +231,21 @@ class AuditLogger
         );
     }
 
+    public function employeeInvitationResent(
+        User $actor,
+        User $employee,
+        ?string $ipAddress,
+    ): void {
+        $this->write(
+            'employee.invitation_resent',
+            $actor,
+            'user',
+            $employee->id,
+            [],
+            $ipAddress,
+        );
+    }
+
     public function employeeActivated(
         User $actor,
         User $employee,

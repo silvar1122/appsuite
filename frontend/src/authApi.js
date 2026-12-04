@@ -436,6 +436,21 @@ export async function activateEmployee(employeeId) {
     return data.data
 }
 
+export async function resendEmployeeInvitation(employeeId) {
+    const { response, data } = await postJson(
+        `/api/employees/${encodeURIComponent(employeeId)}/resend-invitation`,
+        {},
+    )
+
+    if (!response.ok) {
+        throw new Error(
+            errorMessage(response, data, 'Could not resend the activation invitation.'),
+        )
+    }
+
+    return data
+}
+
 export async function getRoles() {
     const result = await getJson('/api/roles', 'Could not load roles.')
 
