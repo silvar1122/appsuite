@@ -77,7 +77,7 @@ class AuditLogger
                 'new_status' => 'retired',
                 'retirement_reason' => $retirementReason,
             ],
-            
+
             $ipAddress,
         );
     }
@@ -113,6 +113,24 @@ class AuditLogger
             [
                 'asset_id' => $assignment->asset_id,
                 'employee_id' => $assignment->user_id,
+            ],
+            $ipAddress,
+        );
+    }
+
+    public function assetDeleted(
+        User $actor,
+        Asset $asset,
+        ?string $ipAddress,
+    ): void {
+        $this->write(
+            'asset.deleted',
+            $actor,
+            'asset',
+            $asset->id,
+            [
+                'asset_tag' => $asset->asset_tag,
+                'status' => $asset->status,
             ],
             $ipAddress,
         );

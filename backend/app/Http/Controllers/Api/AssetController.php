@@ -117,6 +117,7 @@ class AssetController extends Controller
             'serial_number' => $asset->serial_number,
             'retirement_reason' => $asset->retirement_reason,
             'status' => $asset->status,
+            'has_assignment_history' => $asset->assignments()->exists(),
             'current_assignment' => $assignment ? [
                 'id' => $assignment->id,
                 'employee' => [
@@ -291,5 +292,34 @@ class AssetController extends Controller
         return response()->json([
             'data' => $this->assetData($retiredAsset),
         ]);
+    }
+
+    public function destroy(
+        Request $request,
+        Asset $asset,
+        AuditLogger $auditLogger,
+    ): JsonResponse {
+        $actor = $request->user();
+
+        if (!$actor instanceof User) {
+            abort(401);
+        }
+
+        DB::transaction(function () use ($asset, $actor, $auditLogger, $request): void {
+            $lockedAsset = Asset::query()
+                ->lockForUpdate()
+                ->findOrFail($asset->id);
+
+            if ($lockedAsset->assignments()->exists()) {
+                throw ValidationException::withMessages([
+                    'asset' => 'Assets with assignment history cannot be deleted. Retire this asset instead.',
+                ]);
+            }
+
+            $auditLogger->assetDeleted($actor, $lockedAsset, $request->ip());
+            $lockedAsset->delete();
+        });
+
+        return response()->json([], 204);
     }
 }

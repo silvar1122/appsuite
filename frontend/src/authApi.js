@@ -243,6 +243,18 @@ export async function retireAsset(assetId, retirementReason) {
     return data.data
 }
 
+export async function deleteAsset(assetId) {
+    const { response, data } = await deleteJson(
+        `/api/assets/${encodeURIComponent(assetId)}`,
+    )
+
+    if (!response.ok) {
+        throw new Error(errorMessage(response, data, 'Could not delete the asset.'))
+    }
+
+    return data
+}
+
 export async function getEmployees(page = 1) {
     const result = await getJson(
         `/api/employees?page=${encodeURIComponent(page)}`,

@@ -73,6 +73,9 @@ Route::middleware([
     Route::post('/assets/{asset}/retire', [AssetController::class, 'retire'])
         ->middleware('permission:assets.retire');
 
+    Route::delete('/assets/{asset}', [AssetController::class, 'destroy'])
+        ->middleware('permission:assets.delete');
+
     // Ticket
     Route::post('/assets/{asset}/tickets', [TicketController::class, 'store'])
         ->middleware('permission:tickets.create');

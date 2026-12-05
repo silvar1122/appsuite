@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { assignAsset, createAsset, getAssets, getEmployees, returnAsset, createTicket, retireAsset } from '../authApi'
+import { assignAsset, createAsset, getAssets, getEmployees, returnAsset, createTicket, retireAsset, deleteAsset } from '../authApi'
 import '../App.css'
 
 const emptyForm = {
@@ -50,6 +50,10 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
     const [savingRetirement, setSavingRetirement] = useState(false)
     const [retirementError, setRetirementError] = useState('')
     const [retiredMessage, setRetiredMessage] = useState('')
+
+    const [deletingAssetId, setDeletingAssetId] = useState(null)
+    const [deleteError, setDeleteError] = useState('')
+    const [deleteMessage, setDeleteMessage] = useState('')
 
     const canCreateAssets = user.roles?.includes('asset_manager') ?? false
 
@@ -248,6 +252,29 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
         }
     }
 
+    async function handleDeleteAsset(asset) {
+        const confirmed = window.confirm(
+            `Permanently delete ${asset.asset_tag}? This cannot be undone.`,
+        )
+
+        if (!confirmed) return
+
+        setDeletingAssetId(asset.id)
+        setDeleteError('')
+        setDeleteMessage('')
+
+        try {
+            await deleteAsset(asset.id)
+            setAssets((current) => current.filter((item) => item.id !== asset.id))
+            setDeleteMessage(`${asset.asset_tag} was deleted.`)
+            setReloadKey((current) => current + 1)
+        } catch (requestError) {
+            setDeleteError(requestError.message)
+        } finally {
+            setDeletingAssetId(null)
+        }
+    }
+
     return (
         <div className="asset-page">
             <section className="form-card">
@@ -373,6 +400,8 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
                 {createdMessage && <p className="notice" role="status">{createdMessage}</p>}
                 {returnedMessage && <p className="notice" role="status">{returnedMessage}</p>}
                 {retiredMessage && <p className="notice" role="status">{retiredMessage}</p>}
+                {deleteMessage && <p className="notice" role="status">{deleteMessage}</p>}
+                {deleteError && <p className="notice error" role="alert">{deleteError}</p>}
 
                 <form onSubmit={applyAssetFilters}>
                     <label className="field">
@@ -430,6 +459,17 @@ export default function AssetsPage({ user, onSignOut, signingOut, error }) {
 
                                     {asset.status === 'retired' && (
                                         <p>Retirement reason: {asset.retirement_reason || 'Not recorded'}</p>
+                                    )}
+
+                                    {canCreateAssets && asset.has_assignment_history === false && (
+                                        <button
+                                            type="button"
+                                            className="secondary-button"
+                                            onClick={() => handleDeleteAsset(asset)}
+                                            disabled={deletingAssetId === asset.id}
+                                        >
+                                            {deletingAssetId === asset.id ? 'Deleting…' : 'Delete asset'}
+                                        </button>
                                     )}
 
                                     {canCreateAssets && asset.status === 'active' && !asset.current_assignment && (
