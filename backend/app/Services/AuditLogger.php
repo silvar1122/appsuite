@@ -285,16 +285,73 @@ class AuditLogger
         );
     }
 
+    public function loginSucceeded(
+        User $user,
+        string $guard,
+        ?string $ipAddress,
+    ): void {
+        $this->write(
+            'auth.login_succeeded',
+            $user,
+            'user',
+            $user->id,
+            ['guard' => $guard],
+            $ipAddress,
+        );
+    }
+
+    public function loginFailed(
+        ?User $user,
+        string $guard,
+        string $identifier,
+        ?string $ipAddress,
+    ): void {
+        $normalizedIdentifier = mb_strtolower(trim($identifier));
+
+        $this->write(
+            'auth.login_failed',
+            $user,
+            'user',
+            $user?->id,
+            [
+                'guard' => $guard,
+                'identifier_fingerprint' => $normalizedIdentifier === ''
+                    ? null
+                    : hash_hmac(
+                        'sha256',
+                        $normalizedIdentifier,
+                        (string) config('app.key'),
+                    ),
+            ],
+            $ipAddress,
+        );
+    }
+
+    public function loginMfaFailed(User $user, ?string $ipAddress): void
+    {
+        $this->write(
+            'auth.login_failed',
+            $user,
+            'user',
+            $user->id,
+            [
+                'guard' => 'web',
+                'stage' => 'mfa',
+            ],
+            $ipAddress,
+        );
+    }
+
     private function write(
         string $eventType,
-        User $actor,
+        ?User $actor,
         string $subjectType,
-        int $subjectId,
+        ?int $subjectId,
         array $metadata,
         ?string $ipAddress,
     ): void {
         $log = new AuditLog();
-        $log->actor_user_id = $actor->id;
+        $log->actor_user_id = $actor?->id;
         $log->event_type = $eventType;
         $log->subject_type = $subjectType;
         $log->subject_id = $subjectId;
