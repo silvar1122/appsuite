@@ -11,3 +11,38 @@ AppSuite is a web application for managing an organization’s IT assets and the
 - Review audit events for security and administrative actions.
 - Sign in with email and password, complete MFA where required, and use password reset and invitation setup links.
 
+
+## Technology
+
+- **Backend:** PHP 8.5, Laravel 13, Fortify, Sanctum, and MySQL 8.4.
+- **Frontend:** React 19 and Vite 8.
+- **Local services:** Docker Compose and Mailpit for development email.
+
+
+## Run locally
+
+Prerequisites: Docker Desktop with Docker Compose, Git, and a web browser.
+
+1. Build and start the services:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+2. Generate the Laravel application key, migrate the database, and seed built-in roles and permissions:
+
+   ```bash
+   docker compose exec backend php artisan key:generate
+   docker compose exec backend php artisan migrate --force
+   docker compose exec backend php artisan db:seed
+   ```
+
+3. Create the initial Asset Manager account. The setup email is available in Mailpit:
+
+   ```bash
+   docker compose exec backend php artisan app:bootstrap-asset-manager
+   ```
+
+Open the frontend at [http://localhost:5173](http://localhost:5173). Open [Mailpit](http://localhost:8025) to view local invitation and password setup emails. 
+
+
