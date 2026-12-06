@@ -19,8 +19,8 @@ AppSuite is a web application for managing an organization’s IT assets and the
 - **Local services:** Docker Compose and Mailpit for development email.
 
 ## Below are my security configurations
--Cookies are configured with httpOnly, SameSite = strict.
--Blocked framing by setting Content-Security-Policy: frame-ancestors 'none' and  X-Frame-Options: 'DENY'
+- Cookies are configured with httpOnly, SameSite = strict.
+- Blocked framing by setting Content-Security-Policy: frame-ancestors 'none' and  X-Frame-Options: 'DENY'
 - Browser authentication uses Laravel sessions through Sanctum and Fortify, with CSRF protection for state-changing requests.
 - API actions enforce authentication, active-account and MFA requirements, and server-side role permissions. The UI hides features but it is not the authorization boundary.
 - Role-based access includes an MFA-required Asset Manager role; MFA can be required by a user’s assigned role.
