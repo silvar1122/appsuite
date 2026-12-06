@@ -110,7 +110,7 @@ button:disabled {
   padding: 12px;
   color: #173b2a;
   background: #edf7f0;
-  border-left: 4px solid #347a4a;
+  border-left: 0px solid #347a4a;
   line-height: 1.5;
 }
 
