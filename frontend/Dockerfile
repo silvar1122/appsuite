@@ -6,6 +6,10 @@ COPY package*.json ./
 RUN npm ci
 
 COPY . .
+RUN addgroup -S appsuite && adduser -S appsuite -G appsuite \
+    && chown -R appsuite:appsuite /app
+
+USER appsuite
 
 EXPOSE 5173
 
